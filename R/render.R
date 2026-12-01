@@ -8,9 +8,11 @@
 #' @param PSA logical takes the same value as `PSA` as the main function [paid4::paid()]
 #' @param coi.year  Cost of illness year. Taken from main function.
 #' @param psa.N  number of draws. Taken from main function.
+#' @param xmulti  A used for sensitivity analysis. Taken from main function.
+#' @param paramyears  Which ratios to use. Taken from main function.
 #'
 #' @export
-renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PSA, psa.N) {
+renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PSA, psa.N, xmulti, paramyears) {
 
   # Setup
   map <- mapping[[country]][[paste(coi.year)]]
@@ -87,10 +89,9 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
     
   }
   
-  if (PSA) {a.scdc <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = TRUE, psa.N = psa.N)}
+  if (PSA) {a.scdc <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = TRUE, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)}
 
   for (j in user.providers) {
-  #  browser()
     
     AC  <- ac[[country]][[paste(coi.year)]][[j]]
     
@@ -100,7 +101,7 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
       
       if (any(user.diseases$bool==FALSE)) {
         
-        R   <- notratios[[country]][[paste(coi.year)]][["PSA"]][[j]]
+        R   <- notratios[[paramyears]][[country]][[paste(coi.year)]][["PSA"]][[j]]
         R   <- R[,-c(1,2)]
         rownames(R) <- NULL
         # Get only the related chapter ratios
@@ -189,14 +190,35 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
       
       
     } else {
-      # No PSA
-      sc  <- scdc[[country]][[paste(coi.year)]][["SC"]][[j]]
-      dc  <- scdc[[country]][[paste(coi.year)]][["DC"]][[j]]
+      # No PSA 
+      # Amend ratio multiplier, if any. Else take the pre-calcaulted ones
+        if (!is.null(xmulti)) {
+          scdc_new <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = FALSE, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)
+          sc  <- scdc_new[[paramyears]][[country]][[paste(coi.year)]][["SC"]][[j]]
+          dc  <- scdc_new[[paramyears]][[country]][[paste(coi.year)]][["DC"]][[j]]
+        } else {
+          sc  <- scdc[[paramyears]][[country]][[paste(coi.year)]][["SC"]][[j]]
+          dc  <- scdc[[paramyears]][[country]][[paste(coi.year)]][["DC"]][[j]]
+        }
+      
       if (any(user.diseases$bool==FALSE)) {
  
-        R   <- notratios[[country]][[paste(coi.year)]][["Deterministic"]][[j]]
+        R   <- notratios[[paramyears]][[country]][[paste(coi.year)]][["Deterministic"]][[j]]
         R   <- R[,-c(1,2)]
         rownames(R) <- NULL
+        
+        if (!is.null(xmulti)) {
+          R <- apply(R,2,function(xx) {
+            sapply(xx, function(x,m = xmulti) {
+              if (x<1) {
+                x <- x^m
+              } else {
+                x <- m*(x-1)+1
+              } 
+              return(x)
+            })
+          })
+        }
   
         # Expand the frames
         sc      <- sc[,rep(1:3,each= 5)]
@@ -290,14 +312,17 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
 #' @param coi.year  Cost of illness year. Taken from main function.
 #' @param PSA  logical. Taken from main function.
 #' @param psa.N  number of draws. Taken from main function.
+#' @param xmulti  A used for sensitivity analysis. Taken from main function.
+#' @param paramyears  Which ratios to use. Taken from main function.
 #'
 #' @return list
 #' @export
-renderLHCE <- function(country, user.providers, user.diseases, disc_percentage, user.uploaded, coi.year, PSA, psa.N ) {
+renderLHCE <- function(country, user.providers, user.diseases, disc_percentage, user.uploaded, coi.year, PSA, psa.N,xmulti, paramyears) {
   
   # Render unrelated dc and sc costs
   unrel          <- renderUnrelSCDC(country = country, user.providers = user.providers, 
-                                    user.diseases = user.diseases, coi.year = coi.year, PSA, psa.N = psa.N)
+                                    user.diseases = user.diseases, coi.year = coi.year, 
+                                    PSA, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)
   
   # Combine into discounted LHCe
   sex     <- list(1:101,102:202)
@@ -470,7 +495,6 @@ renderCohort <- function(survdata,costlist, pmen, cycle_length, start_age, justc
   # Adjusts annual LHCE to cycle-specific LHCE - this boils down to finding the LHCE at an interpolated age between Age(cycle=1) and Age(cycle=2)
   if (cycle_length!=1) {
     orig_agevec   <- unique(round(user_agevec))
- #   user_agevec   <- user_agevec + cycle_length
     # The original costs consider costs accrued towards the end of the interval.
     # But with a shorter cycle, the start of the interval is needed. For
     # example, with a start_age=20 and 3-week cycle length, the original file
@@ -546,10 +570,12 @@ renderCohort <- function(survdata,costlist, pmen, cycle_length, start_age, justc
 #' @param coi.year  year as taken from main function.
 #' @param PSA  logical. Taken from main function.
 #' @param psa.N  number of draws. Taken from main function.
+#' @param paramyears  Which ratios to use. Taken from main function.
+#' @param xmulti  A used for sensitivity analysis. Taken from main function.
 #'
 #' @return a list
 #' @export
-getSCDC <- function(country, providers, coi.year, PSA, psa.N) {
+getSCDC <- function(country, providers, coi.year, PSA, psa.N,xmulti, paramyears) {
   
   DC <- SC <- vector("list", length(providers) )
   names(DC) <- names(SC) <- providers
@@ -558,8 +584,20 @@ getSCDC <- function(country, providers, coi.year, PSA, psa.N) {
   for (j in providers) {
     probs   <- probDeath[[country]]
     avrc    <- ac[[country]][[paste(coi.year)]][[j]]
-    ratio   <- ratios[[psa]][[j]]
+    ratio   <- ratios[[paramyears]][[psa]][[j]]
     r       <- ratio[,3:ncol(ratio)] # The first two columns are "sex" and "age"
+    if (!is.null(xmulti)) {
+     r <- apply(r,2,function(xx) {
+            sapply(xx, function(x,m = xmulti) {
+              if (x<1) {
+                x <- x^m
+                } else {
+                  x <- m*(x-1)+1
+                  } 
+              return(x)
+              })
+        })
+      }
     avrc    <- avrc[,1] # The first column is always the total (= all diseases)
     
     

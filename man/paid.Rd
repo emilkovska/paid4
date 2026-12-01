@@ -18,7 +18,9 @@ paid(
   coi.year = NULL,
   PSA = FALSE,
   psa.N = NULL,
-  psa.seed = NULL
+  psa.seed = NULL,
+  xmulti = NULL,
+  paramyears = "2016-2023"
 )
 }
 \arguments{
@@ -84,6 +86,16 @@ lifetime medical spending will be presented as a distribution.}
 
 \item{psa.seed}{integer. If PSA, by default, a random seed is generated and
 reported back in the end results. User can also provide their own seed here.}
+
+\item{xmulti}{A used for sensitivity analysis, default is \code{NULL}. A number to
+increase or decrease the time-to-death (TTD) effect. \code{xmulti=0} means the
+time-to-death effect is removed (all ratios are set to 1); xmulti smaller than
+1 means weakening the TTD effect and a value greater than 1 means an increase
+in the TTD effect. See manual for more information.}
+
+\item{paramyears}{Text. Determines which years were used when estimating ratios.
+the default is '2016-2023'. The only other option is '2016-2019' for non-COVID
+years.}
 }
 \value{
 If no \code{survdata} is provided, the function returns a list containing:
@@ -106,8 +118,8 @@ If \code{survdata} is provided, the function returns a list of
 \enumerate{
 \item output: Survival times discounted, half-cycle corrected, sex-weighted
 unrelated costs;
-\item wcosts:  Discounted, half-cycle corrected, sex-weighted unrelated costs;
-\item uwcosts: Discounted, half-cycle corrected unrelated costs for men &
+\item wcosts:  Discounted, sex-weighted unrelated costs;
+\item uwcosts: Discounted unrelated costs for men &
 women separately in the pre-specified cycle length.
 \item Source year used for costs and presenting prices.
 }

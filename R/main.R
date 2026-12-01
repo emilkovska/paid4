@@ -63,6 +63,14 @@
 #' @param psa.N integer. Defines how many draws in case of PSA. Default is 1000.
 #' @param psa.seed integer. If PSA, by default, a random seed is generated and 
 #'   reported back in the end results. User can also provide their own seed here.
+#' @param xmulti  A used for sensitivity analysis, default is `NULL`. A number to 
+#'   increase or decrease the time-to-death (TTD) effect. `xmulti=0` means the 
+#'   time-to-death effect is removed (all ratios are set to 1); xmulti smaller than 
+#'   1 means weakening the TTD effect and a value greater than 1 means an increase 
+#'   in the TTD effect. See manual for more information. 
+#' @param paramyears Text. Determines which years were used when estimating ratios. 
+#'   the default is '2016-2023'. The only other option is '2016-2019' for non-COVID 
+#'   years.
 #'
 #' @return If no `survdata` is provided, the function returns a list containing:
 #'   1) lhce: full age matrices of discounted but not half-cycle corrected
@@ -92,13 +100,16 @@
 paid <- function(country = c("Netherlands","Germany","France","Greece","Spain","United Kingdom"),
                  providers = "ALL", discount_perc = NULL, related.diseases = NULL, 
                  cost.method = NULL, related.costs = NULL, survdata = NULL,
-                 pmen = 0.5, cycle_length = 1, start_age = 0, coi.year = NULL, PSA = FALSE, psa.N = NULL, psa.seed = NULL) {
+                 pmen = 0.5, cycle_length = 1, start_age = 0, coi.year = NULL, PSA = FALSE, psa.N = NULL, psa.seed = NULL, 
+                 xmulti = NULL, paramyears = "2016-2023") {
 
 #### Set-up defaults and on user options ####
 
   ##### Validate Country choice ####
   country <- match.arg(tolower(country), choices = tolower(c("Netherlands","Germany","France","Greece","Spain","United Kingdom")))
   country <- tools::toTitleCase(country)
+  
+  
   
   ##### Validate COI year choice and set defaults ####
   options <- list(
@@ -187,7 +198,13 @@ paid <- function(country = c("Netherlands","Germany","France","Greece","Spain","
   
   if (is.null(psa.seed)) {psa.seed <- round(runif(1)*10^9)}
 
-#### Generate LHCE ####
+  ##### Validate paramyears choice ####
+  if (is.null(paramyears) | !(any(paramyears %in% c("2016-2023","2016-2019"))) ) {
+    error.msg <- "paramyears must be either '2016-2023' or '2016-2019'"
+    stop(error.msg)
+  }
+  
+  #### Generate LHCE ####
   if (PSA) {set.seed(psa.seed)}
   list.costs <- renderLHCE(country         = country,
                            user.providers  = user.providers,
@@ -196,9 +213,11 @@ paid <- function(country = c("Netherlands","Germany","France","Greece","Spain","
                            user.uploaded   = related.costs,
                            coi.year        = coi.year,
                            PSA             = PSA,
-                           psa.N           = psa.N)
+                           psa.N           = psa.N,
+                           xmulti          = xmulti,
+                           paramyears      = paramyears)
 
-#### Adjust to cycle length and uploaded survival ####
+  #### Adjust to cycle length and uploaded survival ####
   # Validate user-provided survival data
   if (exists("survdata") & !is.null(survdata)) {
     if (!inherits(survdata,"data.frame")) {

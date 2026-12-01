@@ -5,7 +5,16 @@
 \title{Generates unrelated survivor and decedent costs
 Adjusts spending by time to death with the probability to NOT die of either related diseases conditional on death at age a. Then sums op the spending across selected providers.}
 \usage{
-renderUnrelSCDC(country, user.providers, user.diseases, coi.year, PSA, psa.N)
+renderUnrelSCDC(
+  country,
+  user.providers,
+  user.diseases,
+  coi.year,
+  PSA,
+  psa.N,
+  xmulti,
+  paramyears
+)
 }
 \arguments{
 \item{country}{Takes the same \code{country} as the main function \code{\link[=paid]{paid()}}}
@@ -19,6 +28,10 @@ renderUnrelSCDC(country, user.providers, user.diseases, coi.year, PSA, psa.N)
 \item{PSA}{logical takes the same value as \code{PSA} as the main function \code{\link[=paid]{paid()}}}
 
 \item{psa.N}{number of draws. Taken from main function.}
+
+\item{xmulti}{A used for sensitivity analysis. Taken from main function.}
+
+\item{paramyears}{Which ratios to use. Taken from main function.}
 }
 \description{
 Generates unrelated survivor and decedent costs

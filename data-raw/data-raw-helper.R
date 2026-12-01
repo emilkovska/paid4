@@ -999,7 +999,7 @@ cleanPopCounts <- function() {
 #' @return
 cleanRatios   <- function() {
   
-  providers <- c("totalcosts" = "ALL", "zvwkziekenhuis" = "HC", "LTC" = "LTC", "zvwkhuisarts" = "GP", "zvwkfarmacie" = "MED")
+  providers <- c("totalcosts" = "ALL", "zvwkziekenhuis" = "HC", "LTC" = "LTC", "zvwkhuisarts" = "GP", "meds_devices" = "MED")
   ages      <- data.frame(sex = rep(c("Men","Women"), each = 101), age = 0:100)
   det_ratios <- psa_ratios    <- vector(mode = "list", length = 6)
   names(det_ratios) <- names(psa_ratios) <- c(providers,"Other")
@@ -1009,14 +1009,14 @@ cleanRatios   <- function() {
     ratio   <- ratio[ratio$year == 2023 & ratio$provider == p & ratio$wc=="ALL",]
     
     base_ratio   <- ratio[,c("male","age","TTD","mean", "lower","upper")]
-    psa_ratio    <- ratio[,c("male","age","TTD","logmean", "sd")]
+    psa_ratio    <- ratio[,c("male","age","TTD","logmean", "logsd")]
     
     names(base_ratio)[names(base_ratio) == "male"] <- names(psa_ratio)[names(psa_ratio) == "male"] <- "sex"
     base_ratio <- base_ratio[order(base_ratio$sex, base_ratio$TTD, base_ratio$age), ]
     base_ratio   <- tidyr::pivot_wider(base_ratio,names_from = TTD, values_from = c("mean", "lower","upper") )
     base_ratio$sex <- ifelse(base_ratio$sex==0,"Women","Men")
     psa_ratio   <- psa_ratio[order(psa_ratio$sex, psa_ratio$TTD, psa_ratio$age), ]
-    psa_ratio   <- tidyr::pivot_wider(psa_ratio,names_from = TTD, values_from = c("logmean", "sd") )
+    psa_ratio   <- tidyr::pivot_wider(psa_ratio,names_from = TTD, values_from = c("logmean", "logsd") )
     psa_ratio$sex <- ifelse(psa_ratio$sex==0,"Women","Men")
     
     base_ratio <- merge(base_ratio,ages, all= TRUE)
@@ -1027,8 +1027,8 @@ cleanRatios   <- function() {
     psa_ratio <- psa_ratio[order(psa_ratio$sex, psa_ratio$age),]
     rownames(psa_ratio) <- NULL
     
-    agelow  <- switch(p,"totalcosts" = 51, "zvwkziekenhuis" = 36, "LTC" = 18, "zvwkhuisarts" = 26,  "zvwkfarmacie" = 31)
-    agehigh <- switch(p,"totalcosts" = 100, "zvwkziekenhuis" = 100, "LTC" = 100, "zvwkhuisarts" = 100, "zvwkfarmacie" = 100)
+    agelow  <- switch(p,"totalcosts" = 51, "zvwkziekenhuis" = 51, "LTC" = 18, "zvwkhuisarts" = 26,  "meds_devices" = 31)
+    agehigh <- switch(p,"totalcosts" = 100, "zvwkziekenhuis" = 100, "LTC" = 100, "zvwkhuisarts" = 100, "meds_devices" = 100)
     
     base_ratio[,3:17]   <- apply(base_ratio[,3:17], 2,FUN = function(x) {paid4::f.lowhighages(x,a1=agelow,a2=agehigh)})
     psa_ratio[,3:12]    <- apply(psa_ratio[,3:12], 2,FUN = function(x) {paid4::f.lowhighages(x,a1=agelow,a2=agehigh)})
@@ -1059,7 +1059,7 @@ cleanRatios   <- function() {
 #' @return 
 cleanRatiosNOTChapter <- function(country, coi.year) {
   
-  providers <- c("totalcosts" = "Total", "zvwkziekenhuis" = "HC", "LTC" = "LTC", "zvwkhuisarts" = "GP", "zvwkfarmacie" = "MED")
+  providers <- c("totalcosts" = "Total", "zvwkziekenhuis" = "HC", "LTC" = "LTC", "zvwkhuisarts" = "GP", "meds_devices" = "MED")
   ages      <- data.frame(sex = rep(c("Men","Women"), each = 101), age = 0:100)
   map       <- mapping[[country]][[paste(coi.year)]]
   map       <- map[,c(1,2,3,5)]
@@ -1077,7 +1077,7 @@ cleanRatiosNOTChapter <- function(country, coi.year) {
       if (m=="Deterministic") {
         ratio  <- ratio[,c("male","age","TTD","wc","mean", "lower","upper")] 
       } else {
-        ratio <- ratio[,c("male","age","TTD","wc","logmean", "sd")]
+        ratio <- ratio[,c("male","age","TTD","wc","logmean", "logsd")]
       }
       
       names(ratio)[names(ratio)=="male"] <- "sex"
@@ -1097,15 +1097,15 @@ cleanRatiosNOTChapter <- function(country, coi.year) {
       if (m=="Deterministic") {
         ratio  <- tidyr::pivot_wider(ratio,names_from = c("TTD","chapter"), values_from = c("mean", "lower","upper"))
       } else {
-        ratio <-  tidyr::pivot_wider(ratio,names_from = c("TTD","chapter"), values_from = c("logmean", "sd"))
+        ratio <-  tidyr::pivot_wider(ratio,names_from = c("TTD","chapter"), values_from = c("logmean", "logsd"))
       }
       
       ratio <- merge(ratio,ages,all=TRUE)
-      agelow  <- switch(p,"totalcosts" = 51, "zvwkziekenhuis" = 36, "LTC" = 18, "zvwkhuisarts" = 26,  "zvwkfarmacie" = 31)
-      agehigh <- switch(p,"totalcosts" = 100, "zvwkziekenhuis" = 100, "LTC" = 100, "zvwkhuisarts" = 100, "zvwkfarmacie" = 100)
+      agelow  <- switch(p,"totalcosts" = 51, "zvwkziekenhuis" = 51, "LTC" = 18, "zvwkhuisarts" = 26,  "meds_devices" = 31)
+      agehigh <- switch(p,"totalcosts" = 100, "zvwkziekenhuis" = 100, "LTC" = 100, "zvwkhuisarts" = 100, "meds_devices" = 100)
       # 
-      # agelow  <- switch(p,"totalcosts" = 51, "zvwkziekenhuis" = 51, "LTC" = 18, "zvwkhuisarts" = 1,  "zvwkfarmacie" = 51)
-      # agehigh <- switch(p,"totalcosts" = 96, "zvwkziekenhuis" = 96, "LTC" = 96, "zvwkhuisarts" = 100, "zvwkfarmacie" = 96)
+      # agelow  <- switch(p,"totalcosts" = 51, "zvwkziekenhuis" = 51, "LTC" = 18, "zvwkhuisarts" = 1,  "meds_devices" = 51)
+      # agehigh <- switch(p,"totalcosts" = 96, "zvwkziekenhuis" = 96, "LTC" = 96, "zvwkhuisarts" = 100, "meds_devices" = 96)
       ratio <- ratio[order(ratio$sex,ratio$age),]
       rownames(ratio) <- NULL
       cols <- dim(ratio)[2]
@@ -1129,3 +1129,32 @@ cleanRatiosNOTChapter <- function(country, coi.year) {
   
 }
 
+raw_getSCDC <- function(country, providers, coi.year,ratios, paramyears) {
+  
+  DC <- SC <- vector("list", length(providers) )
+  names(DC) <- names(SC) <- providers
+  
+  for (j in providers) {
+    probs   <- probDeath[[country]]
+    avrc    <- ac[[country]][[paste(coi.year)]][[j]]
+    ratio   <- ratios[[paramyears]][["Deterministic"]][[j]]
+    r       <- ratio[,3:ncol(ratio)] # The first two columns are "sex" and "age"
+    avrc    <- avrc[,1] # The first column is always the total (= all diseases)
+
+    probs   <- probs[,rep(1:5,3)]
+    denom   <- (r - 1) * probs
+    denom   <- cbind(mean = rowSums(denom[,1:5], na.rm = TRUE), # 1:5 = 5 years of TTD
+                      lower = rowSums(denom[,6:10], na.rm = TRUE),
+                      upper = rowSums(denom[,11:15], na.rm = TRUE))
+    denom  <- 1 + denom
+    sc     <- avrc / denom
+    sc     <- sc[,c("mean", "lower", "upper")]
+    dc     <- r * sc[,rep(1:3, each = 5)]
+      
+    SC[[j]] <- sc
+    DC[[j]] <- dc
+    
+  }
+  
+  return(list(SC = SC,DC = DC))
+}

@@ -4,7 +4,7 @@
 \alias{getSCDC}
 \title{Disaggregate per-capita spending}
 \usage{
-getSCDC(country, providers, coi.year, PSA, psa.N)
+getSCDC(country, providers, coi.year, PSA, psa.N, xmulti, paramyears)
 }
 \arguments{
 \item{country}{a string}
@@ -16,6 +16,10 @@ getSCDC(country, providers, coi.year, PSA, psa.N)
 \item{PSA}{logical. Taken from main function.}
 
 \item{psa.N}{number of draws. Taken from main function.}
+
+\item{xmulti}{A used for sensitivity analysis. Taken from main function.}
+
+\item{paramyears}{Which ratios to use. Taken from main function.}
 }
 \value{
 a list

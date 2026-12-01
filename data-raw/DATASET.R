@@ -137,12 +137,20 @@ rm(x)
 pop            <- cleanPopCounts()
 
 ##### RATIOS  ######
-RatiosDTA <- haven::read_dta("data-raw/Ratios.dta")
-ratios    <- cleanRatios()
+RatiosDTA       <- readxl::read_excel("data-raw/Ratios.xlsx", .name_repair = "unique_quiet")
+ratios_default  <- cleanRatios()
+rm(RatiosDTA)
+RatiosDTA       <- readxl::read_excel("data-raw/Ratios_nocovid.xlsx", .name_repair = "unique_quiet")
+ratios_nocovid  <- cleanRatios()
+ratios <- list(ratios_default,ratios_nocovid)
+names(ratios) <- c("2016-2023","2016-2019")
 
 ##### NOT RATIOS - for COI studies only (DE & NL & FR)  ######
 
 ###### N.B.! Once the new COI comes out with COVID, update mapping & rerun this with also chapter 22 ###### 
+
+# DEFAULT RATIOS - estimated with data 2016-2023
+RatiosDTA       <- readxl::read_excel("data-raw/Ratios.xlsx", .name_repair = "unique_quiet")
 notratios <- vector("list",length(coi.country))
 names(notratios) <- coi.country
 for (cntry in coi.country) {
@@ -150,13 +158,32 @@ for (cntry in coi.country) {
   names(notratios[[cntry]]) <- paste(coi.options[[cntry]])
 }
 
-
 notratios[["Netherlands"]][["2019"]] <- cleanRatiosNOTChapter("Netherlands", coi.year = 2019)
 notratios[["Netherlands"]][["2017"]] <- cleanRatiosNOTChapter("Netherlands", coi.year = 2017)
 notratios[["Netherlands"]][["2015"]] <- cleanRatiosNOTChapter("Netherlands", coi.year = 2015)
 notratios[["Germany"]][["2020"]]     <- cleanRatiosNOTChapter("Germany"    , coi.year = 2020)
 notratios[["Germany"]][["2015"]]     <- cleanRatiosNOTChapter("Germany"    , coi.year = 2015)
 notratios[["France"]][["2019"]]      <- cleanRatiosNOTChapter("France"     , coi.year = 2019)
+notratios_default <- notratios
+
+# RATIOS without COVID years - estimated with data 2016-2019
+RatiosDTA       <- readxl::read_excel("data-raw/Ratios.xlsx", .name_repair = "unique_quiet")
+notratios <- vector("list",length(coi.country))
+names(notratios) <- coi.country
+for (cntry in coi.country) {
+  notratios[[cntry]]        <- vector("list",length = length(coi.options[[cntry]]))
+  names(notratios[[cntry]]) <- paste(coi.options[[cntry]])
+}
+notratios[["Netherlands"]][["2019"]] <- cleanRatiosNOTChapter("Netherlands", coi.year = 2019)
+notratios[["Netherlands"]][["2017"]] <- cleanRatiosNOTChapter("Netherlands", coi.year = 2017)
+notratios[["Netherlands"]][["2015"]] <- cleanRatiosNOTChapter("Netherlands", coi.year = 2015)
+notratios[["Germany"]][["2020"]]     <- cleanRatiosNOTChapter("Germany"    , coi.year = 2020)
+notratios[["Germany"]][["2015"]]     <- cleanRatiosNOTChapter("Germany"    , coi.year = 2015)
+notratios[["France"]][["2019"]]      <- cleanRatiosNOTChapter("France"     , coi.year = 2019)
+notratios_nocovid <- notratios
+# Combine
+notratios <- list(notratios_default,notratios_nocovid)
+names(notratios) <- c("2016-2023","2016-2019")
 
 ##### GENERATE AC files #########
 
@@ -204,6 +231,7 @@ rm(mx)
 rm(data)
 
 ##### GENERATE SC DC files #####
+# DEFAULT - estimated with ratios from data 2016-2023
 scdc <- vector("list",length(all.country))
 names(scdc) <- all.country
 for (cntry in all.country) {
@@ -213,10 +241,29 @@ for (cntry in all.country) {
 
 for (cntry in all.country) {
   for (y in coi.options[[cntry]]) {
-    scdc[[cntry]][[y]] <- getSCDC(cntry,providers = available.providers[[cntry]], coi.year = y, PSA = FALSE)
+    scdc[[cntry]][[y]] <- raw_getSCDC(cntry,providers = available.providers[[cntry]], coi.year = y, ratios = ratios, paramyears = '2016-2023' )
   }
 }
+scdc_default <- scdc
 
+# without COVID years - estimated with ratios from data 2016-2019
+scdc <- vector("list",length(all.country))
+names(scdc) <- all.country
+for (cntry in all.country) {
+  scdc[[cntry]]        <- vector("list",length = length(coi.options[[cntry]]))
+  names(scdc[[cntry]]) <- paste(coi.options[[cntry]])
+}
+
+for (cntry in all.country) {
+  for (y in coi.options[[cntry]]) {
+    scdc[[cntry]][[y]] <- raw_getSCDC(cntry,providers = available.providers[[cntry]], coi.year = y, ratios = ratios, paramyears = '2016-2019' )
+  }
+}
+scdc_nocovid <- scdc
+
+# Combine
+scdc <- list(scdc_default,scdc_nocovid)
+names(scdc) <- c("2016-2023","2016-2019")
 
 
 # Make some available to users
@@ -233,8 +280,9 @@ usethis::use_data(mapping,
 
 
 
-usethis::use_data(mort, probDeath, probDeathCause, probDeathChapters, ratios, 
-                  notratios, ac, scdc,
+usethis::use_data(mort, probDeath, probDeathCause, probDeathChapters, 
+                  ratios, notratios, 
+                  ac, scdc,
                   overwrite = TRUE, internal = TRUE, compress = "xz")
 
 devtools::load_all()

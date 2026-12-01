@@ -13,7 +13,9 @@ renderLHCE(
   user.uploaded,
   coi.year,
   PSA,
-  psa.N
+  psa.N,
+  xmulti,
+  paramyears
 )
 }
 \arguments{
@@ -32,6 +34,10 @@ renderLHCE(
 \item{PSA}{logical. Taken from main function.}
 
 \item{psa.N}{number of draws. Taken from main function.}
+
+\item{xmulti}{A used for sensitivity analysis. Taken from main function.}
+
+\item{paramyears}{Which ratios to use. Taken from main function.}
 }
 \value{
 list
