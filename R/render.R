@@ -14,6 +14,7 @@
 #' @export
 renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PSA, psa.N, xmulti, paramyears) {
 
+
   # Setup
   map <- mapping[[country]][[paste(coi.year)]]
 
@@ -192,10 +193,11 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
     } else {
       # No PSA 
       # Amend ratio multiplier, if any. Else take the pre-calcaulted ones
+      
         if (!is.null(xmulti)) {
           scdc_new <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = FALSE, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)
-          sc  <- scdc_new[[paramyears]][[country]][[paste(coi.year)]][["SC"]][[j]]
-          dc  <- scdc_new[[paramyears]][[country]][[paste(coi.year)]][["DC"]][[j]]
+          sc  <- scdc_new[["SC"]][[j]]
+          dc  <- scdc_new[["DC"]][[j]]
         } else {
           sc  <- scdc[[paramyears]][[country]][[paste(coi.year)]][["SC"]][[j]]
           dc  <- scdc[[paramyears]][[country]][[paste(coi.year)]][["DC"]][[j]]
@@ -318,6 +320,7 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
 #' @return list
 #' @export
 renderLHCE <- function(country, user.providers, user.diseases, disc_percentage, user.uploaded, coi.year, PSA, psa.N,xmulti, paramyears) {
+  
   
   # Render unrelated dc and sc costs
   unrel          <- renderUnrelSCDC(country = country, user.providers = user.providers, 
