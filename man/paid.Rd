@@ -20,6 +20,7 @@ paid(
   psa.N = NULL,
   psa.seed = NULL,
   xmulti = NULL,
+  xmulti.applyto = NULL,
   paramyears = "2016-2023"
 )
 }
@@ -45,10 +46,10 @@ provide here its corresponding "Group in PAID" number from
 Netherlands would mark "breast cancer" and "other cancers" as related
 diseases and exclude their costs.}
 
-\item{cost.method}{\code{NULL} (default) or a character. Defines how costs
-of related diseases are excluded - from cost of illness (option \code{dscosts})
-or from own data \code{totcosts}. The default for Netherlands, Germany, and
-France is "dscosts", "totcosts" for the rest. Review options
+\item{cost.method}{\code{NULL} (default) or a character. Defines how costs of
+related diseases are excluded - from cost of illness (option \code{dscosts}) or
+from own data \code{totcosts}. The default for Netherlands, Germany, and France
+is "dscosts", "totcosts" for the rest. Review options
 \code{paid4::available.costmethods}.}
 
 \item{related.costs}{\code{NULL} (default), numeric vector (see
@@ -79,23 +80,28 @@ to be used for calculating lifetime healthcare spending. The default
 differs by country, but it is always the latest COI year. Currently, the
 default for the Netherlands is 2019, Germany - 2020, and France - 2019.}
 
-\item{PSA}{logical. If \code{TRUE} ratios will be drawn \code{psa.N} times and the resulting
-lifetime medical spending will be presented as a distribution.}
+\item{PSA}{logical. If \code{TRUE} ratios will be drawn \code{psa.N} times and the
+resulting lifetime medical spending will be presented as a distribution.}
 
 \item{psa.N}{integer. Defines how many draws in case of PSA. Default is 1000.}
 
 \item{psa.seed}{integer. If PSA, by default, a random seed is generated and
-reported back in the end results. User can also provide their own seed here.}
+reported back in the end results. User can also provide their own seed
+here.}
 
-\item{xmulti}{A used for sensitivity analysis, default is \code{NULL}. A number to
+\item{xmulti}{Numeric. Used for sensitivity analysis, default is \code{NULL}. A number to
 increase or decrease the time-to-death (TTD) effect. \code{xmulti=0} means the
-time-to-death effect is removed (all ratios are set to 1); xmulti smaller than
-1 means weakening the TTD effect and a value greater than 1 means an increase
-in the TTD effect. See manual for more information.}
+time-to-death effect is removed (all ratios are set to 1); xmulti smaller
+than 1 means weakening the TTD effect and a value greater than 1 means an
+increase in the TTD effect. See manual for more information.}
 
-\item{paramyears}{Text. Determines which years were used when estimating ratios.
-the default is '2016-2023'. The only other option is '2016-2019' for non-COVID
-years.}
+\item{xmulti.applyto}{Text. Tells PAID which ratio to apply \code{xmulti} to, the
+default is "all". Other options are "main", "neoplasms", "mental &
+behavioural","circulatory","respiratory","other". See manual.}
+
+\item{paramyears}{Text. Determines which years were used when estimating
+ratios. the default is '2016-2023'. The only other option is '2016-2019'
+for non-COVID years.}
 }
 \value{
 If no \code{survdata} is provided, the function returns a list containing:

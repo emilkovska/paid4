@@ -13,6 +13,7 @@ renderUnrelSCDC(
   PSA,
   psa.N,
   xmulti,
+  xmulti.applyto,
   paramyears
 )
 }
@@ -29,7 +30,9 @@ renderUnrelSCDC(
 
 \item{psa.N}{number of draws. Taken from main function.}
 
-\item{xmulti}{A used for sensitivity analysis. Taken from main function.}
+\item{xmulti}{Used for sensitivity analysis. Taken from main function.}
+
+\item{xmulti.applyto}{Used for sensitivity analysis. Taken from main function}
 
 \item{paramyears}{Which ratios to use. Taken from main function.}
 }

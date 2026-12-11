@@ -135,6 +135,8 @@ callKvZ    <- function(year = c(2019,2017,2015)) {
     
   )
   
+  browser()
+  
   coi <- coi[[paste(year)]]
   # Retrieve data from API ----
   metadata  <- jsonlite::fromJSON(coi)
@@ -178,14 +180,14 @@ callKvZ    <- function(year = c(2019,2017,2015)) {
   map$Chapter[map$header=="Header"] <- map$`Group in PAID`[map$header=="Header"] <- "Header"
   map$Chapter[map$header=="Total"] <- map$`Group in PAID`[map$header=="Total"] <- "Total"
   names(map)[1] <- "KvZ codes" 
-  
+
   # Update mapping (diag) for NL
   if (file.exists("data/mapping.rda")) {
     load("data/mapping.rda")
     mapping[["Netherlands"]][[paste(year)]] <- map
     usethis::use_data(mapping, overwrite = TRUE)
   }
-  
+
   
   agegroups <- c("0 jaar","1 tot 5 jaar","5 tot 10 jaar","10 tot 15 jaar","15 tot 20 jaar",
                  "20 tot 25 jaar","25 tot 30 jaar","30 tot 35 jaar","35 tot 40 jaar",

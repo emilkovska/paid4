@@ -31,10 +31,10 @@
 #'   `paid4::mapping`. Example: `related.diseases = c(14,25)` for the
 #'   Netherlands would mark "breast cancer" and "other cancers" as related
 #'   diseases and exclude their costs.
-#' @param cost.method `NULL` (default) or a character. Defines how costs
-#'   of related diseases are excluded - from cost of illness (option `dscosts`)
-#'   or from own data `totcosts`. The default for Netherlands, Germany, and
-#'   France is "dscosts", "totcosts" for the rest. Review options
+#' @param cost.method `NULL` (default) or a character. Defines how costs of
+#'   related diseases are excluded - from cost of illness (option `dscosts`) or
+#'   from own data `totcosts`. The default for Netherlands, Germany, and France
+#'   is "dscosts", "totcosts" for the rest. Review options
 #'   `paid4::available.costmethods`.
 #' @param related.costs `NULL` (default), numeric vector (see
 #'   `paid4::related.costs.ac`) or list (see `paid4::related.costs.scdc`). This
@@ -58,19 +58,23 @@
 #'   to be used for calculating lifetime healthcare spending. The default
 #'   differs by country, but it is always the latest COI year. Currently, the
 #'   default for the Netherlands is 2019, Germany - 2020, and France - 2019.
-#' @param PSA logical. If `TRUE` ratios will be drawn `psa.N` times and the resulting
-#'   lifetime medical spending will be presented as a distribution. 
+#' @param PSA logical. If `TRUE` ratios will be drawn `psa.N` times and the
+#'   resulting lifetime medical spending will be presented as a distribution.
 #' @param psa.N integer. Defines how many draws in case of PSA. Default is 1000.
-#' @param psa.seed integer. If PSA, by default, a random seed is generated and 
-#'   reported back in the end results. User can also provide their own seed here.
-#' @param xmulti  A used for sensitivity analysis, default is `NULL`. A number to 
-#'   increase or decrease the time-to-death (TTD) effect. `xmulti=0` means the 
-#'   time-to-death effect is removed (all ratios are set to 1); xmulti smaller than 
-#'   1 means weakening the TTD effect and a value greater than 1 means an increase 
-#'   in the TTD effect. See manual for more information. 
-#' @param paramyears Text. Determines which years were used when estimating ratios. 
-#'   the default is '2016-2023'. The only other option is '2016-2019' for non-COVID 
-#'   years.
+#' @param psa.seed integer. If PSA, by default, a random seed is generated and
+#'   reported back in the end results. User can also provide their own seed
+#'   here.
+#' @param xmulti  Numeric. Used for sensitivity analysis, default is `NULL`. A number to
+#'   increase or decrease the time-to-death (TTD) effect. `xmulti=0` means the
+#'   time-to-death effect is removed (all ratios are set to 1); xmulti smaller
+#' than 1 means weakening the TTD effect and a value greater than 1 means an
+#' increase in the TTD effect. See manual for more information.
+#' @param xmulti.applyto  Text. Tells PAID which ratio to apply `xmulti` to, the
+#'   default is "all". Other options are "main", "neoplasms", "mental &
+#'   behavioural","circulatory","respiratory","other". See manual.
+#' @param paramyears Text. Determines which years were used when estimating
+#'   ratios. the default is '2016-2023'. The only other option is '2016-2019'
+#'   for non-COVID years.
 #'
 #' @return If no `survdata` is provided, the function returns a list containing:
 #'   1) lhce: full age matrices of discounted but not half-cycle corrected
@@ -101,7 +105,7 @@ paid <- function(country = c("Netherlands","Germany","France","Greece","Spain","
                  providers = "ALL", discount_perc = NULL, related.diseases = NULL, 
                  cost.method = NULL, related.costs = NULL, survdata = NULL,
                  pmen = 0.5, cycle_length = 1, start_age = 0, coi.year = NULL, PSA = FALSE, psa.N = NULL, psa.seed = NULL, 
-                 xmulti = NULL, paramyears = "2016-2023") {
+                 xmulti = NULL, xmulti.applyto = NULL,paramyears = "2016-2023") {
 
 #### Set-up defaults and on user options ####
 
@@ -204,6 +208,32 @@ paid <- function(country = c("Netherlands","Germany","France","Greece","Spain","
     stop(error.msg)
   }
   
+  ##### Validate xmulti.applyto choice and set defaults ####
+  options <- list(
+    all  = "all",
+    main = "main",
+    neoplasms = "2",
+    `mental & behavioural` = "5",
+    circulatory = "9",
+    respiratory = "10",
+    other = "100"
+  )
+
+  # assign default if missing & validate - for use across functions
+  if (!is.null(xmulti) ) {
+    if (!is.null(xmulti.applyto)) {
+      xmulti.applyto <- match.arg(tolower(as.character(xmulti.applyto)), 
+                                  c("all","main","neoplasms","mental & behavioural","circulatory","respiratory","other"))
+      xmulti.applyto <- options[[xmulti.applyto]]
+    } else {
+      xmulti.applyto <- "all"
+    }
+    
+  } else {
+    xmulti.applyto <- "all"
+  }
+  
+  
   #### Generate LHCE ####
   if (PSA) {set.seed(psa.seed)}
   list.costs <- renderLHCE(country         = country,
@@ -215,6 +245,7 @@ paid <- function(country = c("Netherlands","Germany","France","Greece","Spain","
                            PSA             = PSA,
                            psa.N           = psa.N,
                            xmulti          = xmulti,
+                           xmulti.applyto  = xmulti.applyto,
                            paramyears      = paramyears)
 
   #### Adjust to cycle length and uploaded survival ####

@@ -8,11 +8,12 @@
 #' @param PSA logical takes the same value as `PSA` as the main function [paid4::paid()]
 #' @param coi.year  Cost of illness year. Taken from main function.
 #' @param psa.N  number of draws. Taken from main function.
-#' @param xmulti  A used for sensitivity analysis. Taken from main function.
+#' @param xmulti  Used for sensitivity analysis. Taken from main function.
+#' @param xmulti.applyto  Used for sensitivity analysis. Taken from main function
 #' @param paramyears  Which ratios to use. Taken from main function.
 #'
 #' @export
-renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PSA, psa.N, xmulti, paramyears) {
+renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PSA, psa.N, xmulti, xmulti.applyto, paramyears) {
 
 
   # Setup
@@ -90,7 +91,10 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
     
   }
   
-  if (PSA) {a.scdc <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = TRUE, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)}
+  if (PSA) {
+    a.scdc <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = TRUE, psa.N = psa.N, paramyears = paramyears,
+                      xmulti = ifelse(xmulti.applyto %in% c("all", "main"),xmulti,NULL))
+    }
 
   for (j in user.providers) {
     
@@ -192,9 +196,9 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
       
     } else {
       # No PSA 
-      # Amend ratio multiplier, if any. Else take the pre-calcaulted ones
+      # Amend ratio multiplier, if any.  Else take the pre-calculated ones
       
-        if (!is.null(xmulti)) {
+        if (!is.null(xmulti) & xmulti.applyto %in% c("all", "main")) {
           scdc_new <- getSCDC(country,providers = user.providers, coi.year = coi.year, PSA = FALSE, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)
           sc  <- scdc_new[["SC"]][[j]]
           dc  <- scdc_new[["DC"]][[j]]
@@ -210,16 +214,34 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
         rownames(R) <- NULL
         
         if (!is.null(xmulti)) {
-          R <- apply(R,2,function(xx) {
-            sapply(xx, function(x,m = xmulti) {
-              if (x<1) {
-                x <- x^m
-              } else {
-                x <- m*(x-1)+1
-              } 
-              return(x)
+          if (xmulti.applyto %in% c("all")) {
+            R <- apply(R,2,function(xx) {
+              sapply(xx, function(x,m = xmulti) {
+                if (x<1) {
+                  x <- x^m
+                } else {
+                  x <- m*(x-1)+1
+                } 
+                return(x)
+              })
             })
-          })
+          } else {
+            # First get the code names for each chapter (they are country-specific)
+            which.R <- ifelse(as.character(xmulti.applyto)=="100","100",unique(map$header[map$chapter==xmulti.applyto]))
+            # Apply xmulti only to selected notratio 
+            R[,grepl(which.R,names(R))] <- apply(R[,grepl(which.R,names(R))],2,function(xx) {
+              sapply(xx, function(x,m = xmulti) {
+                if (x<1) {
+                  x <- x^m
+                } else {
+                  x <- m*(x-1)+1
+                } 
+                return(x)
+              })
+            })
+             
+           }
+          
         }
   
         # Expand the frames
@@ -314,18 +336,20 @@ renderUnrelSCDC <- function(country, user.providers, user.diseases, coi.year, PS
 #' @param coi.year  Cost of illness year. Taken from main function.
 #' @param PSA  logical. Taken from main function.
 #' @param psa.N  number of draws. Taken from main function.
-#' @param xmulti  A used for sensitivity analysis. Taken from main function.
+#' @param xmulti  Used for sensitivity analysis. Taken from main function.
+#' @param xmulti.applyto  Used for sensitivity analysis. Taken from main function
 #' @param paramyears  Which ratios to use. Taken from main function.
 #'
 #' @return list
 #' @export
-renderLHCE <- function(country, user.providers, user.diseases, disc_percentage, user.uploaded, coi.year, PSA, psa.N,xmulti, paramyears) {
+renderLHCE <- function(country, user.providers, user.diseases, disc_percentage, user.uploaded, coi.year, PSA, psa.N, xmulti, xmulti.applyto, paramyears) {
   
   
   # Render unrelated dc and sc costs
   unrel          <- renderUnrelSCDC(country = country, user.providers = user.providers, 
                                     user.diseases = user.diseases, coi.year = coi.year, 
-                                    PSA, psa.N = psa.N, xmulti = xmulti, paramyears = paramyears)
+                                    PSA, psa.N = psa.N, paramyears = paramyears,
+                                    xmulti = xmulti, xmulti.applyto = xmulti.applyto)
   
   # Combine into discounted LHCe
   sex     <- list(1:101,102:202)
